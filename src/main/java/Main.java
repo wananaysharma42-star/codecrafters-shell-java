@@ -8,7 +8,10 @@ public class Main {
 
         while (true) {
             System.out.print("$ ");
-            String command = sc.nextLine();
+            String input = sc.nextLine();
+
+            String[] words = input.split(" ") ;
+            String command = words[0] ;
 
             if (command.equals("exit")) {
                 break;
@@ -18,7 +21,12 @@ public class Main {
                 String typeArg = command.substring(5);
                 System.out.println(type(typeArg));
             } else {
-                System.out.println(command + ": command not found");
+                if(getExecutable(command) != null){
+                    Process process = Runtime.getRuntime().exec(input.split(" ")) ;
+                    process.getInputStream().transferTo(System.out) ;
+                }else{
+                    System.out.println(command + ": command not found");
+                }
             }
         }
 
@@ -44,5 +52,20 @@ public class Main {
         }
 
         return command + ": not found";
+    }
+
+    public static String getExecutable(String command){
+        String path = System.getenv("PATH") ;
+        String[] pathDirs = path.split(":") ;
+
+        for(int i=0 ; i<pathDirs.length ; i++){
+            File file = new File(pathDirs[i] , command) ;
+
+            if(file.exists() && file.canExecute()){
+                return file.getAbsolutePath() ;
+            }
+        }
+
+        return null ;
     }
 }
