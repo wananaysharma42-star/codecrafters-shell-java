@@ -10,8 +10,8 @@ public class Main {
 
             if(command.equals("exit")){
                 break ;
-            }else if(command.equals("echo")){
-                System.out.println(command);
+            }else if(command.contains("echo")){
+                System.out.println(command.substring(5, command.length()));
             }else{
                 System.out.println(command + ": command not found");
             }
