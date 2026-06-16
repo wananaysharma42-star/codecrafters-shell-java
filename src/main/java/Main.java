@@ -10,9 +10,9 @@ public class Main {
 
             if(command.equals("exit")){
                 break ;
-            }else if(command.substring(0 , 5).equals("echo")){
+            }else if(command.substring(0 , 4).equals("echo")){
                 System.out.println(command.substring(5, command.length()));
-            }else if(command.substring(0 , 5).equals("type")){
+            }else if(command.substring(0 , 4).equals("type")){
                 if(command.substring(5, command.length()).equals("exit")){
                     System.out.println(command.substring(5, command.length()) + " is a shell builtin");
                 }else if(command.substring(5, command.length()).equals("echo")){
