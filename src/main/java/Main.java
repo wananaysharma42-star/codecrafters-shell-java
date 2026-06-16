@@ -30,7 +30,6 @@ public class Main {
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
-        boolean isBuiltIn = false;
         for (int i = 0; i < commands.length; i++) {
             if (commands[i].equals(command)) {
                 return command + " is a shell builtin";
