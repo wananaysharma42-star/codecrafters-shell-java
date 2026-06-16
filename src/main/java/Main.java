@@ -1,4 +1,5 @@
 import java.io.File;
+import java.util.Arrays;
 import java.util.Scanner;
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -12,14 +13,15 @@ public class Main {
 
             String[] words = input.split(" ") ;
             String command = words[0] ;
+            String[] rest = Arrays.copyOfRange(words , 1 , words.length) ;
+            String result = String.join(" " , rest) ;
 
             if (command.equals("exit")) {
                 break;
-            } else if (command.startsWith("echo")) {
-                System.out.println(command.substring(5));
-            } else if (command.startsWith("type")) {
-                String typeArg = command.substring(5);
-                System.out.println(type(typeArg));
+            } else if (command.equals("echo")) {
+                System.out.println(result);
+            } else if (command.equals("type")) {
+                System.out.println(type(result));
             } else {
                 if(getExecutable(command) != null){
                     Process process = Runtime.getRuntime().exec(input.split(" ")) ;
