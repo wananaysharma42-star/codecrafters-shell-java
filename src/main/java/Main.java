@@ -5,11 +5,13 @@ public class Main {
         while(true){
             System.out.print("$ ");
             Scanner sc = new Scanner(System.in) ;
-            
+
             String command = sc.nextLine() ;
 
             if(command.equals("exit")){
                 break ;
+            }else if(command.equals("echo")){
+                System.out.println(command);
             }else{
                 System.out.println(command + ": command not found");
             }
