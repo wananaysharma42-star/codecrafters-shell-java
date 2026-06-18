@@ -16,7 +16,10 @@ public class Main {
             String[] rest = Arrays.copyOfRange(words , 1 , words.length) ;
             String result = String.join(" " , rest) ;
 
-            if (command.equals("exit")) {
+            if(command.equals("pwd")){
+                String currDirPath = System.getProperty("user.dir") ;
+                System.out.println(currDirPath) ;
+            }else if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
                 System.out.println(result);
