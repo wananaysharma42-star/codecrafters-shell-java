@@ -39,7 +39,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] commands = {"exit", "echo", "type"};
+        String[] commands = {"exit", "echo", "type" , "pwd"};
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
