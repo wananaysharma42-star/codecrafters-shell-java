@@ -4,6 +4,7 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
+        String currDirPath = System.getProperty("user.dir") ;
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
@@ -16,13 +17,19 @@ public class Main {
             String[] rest = Arrays.copyOfRange(words , 1 , words.length) ;
             String result = String.join(" " , rest) ;
 
-            if(command.equals("pwd")){
-                String currDirPath = System.getProperty("user.dir") ;
+            if(command.equals("pwd")){        
                 System.out.println(currDirPath) ;
             }else if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
                 System.out.println(result);
+            }else if (command.equals("cd")) {
+                File f = new File(result) ;
+                if(f.isDirectory() && f.isAbsolute()){
+                    currDirPath = f.getAbsolutePath() ;
+                }else{
+                    System.out.println("cd: " + result + ": No such file or directory");
+                }
             } else if (command.equals("type")) {
                 System.out.println(type(result));
             } else {
@@ -39,7 +46,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] commands = {"exit", "echo", "type" , "pwd"};
+        String[] commands = {"exit", "echo", "type" , "pwd" , "cd"};
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
