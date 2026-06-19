@@ -1,10 +1,13 @@
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Scanner;
 public class Main {
+    static Path currDirPath = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize() ;
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
-        String currDirPath = System.getProperty("user.dir") ;
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
@@ -18,17 +21,33 @@ public class Main {
             String result = String.join(" " , rest) ;
 
             if(command.equals("pwd")){        
-                System.out.println(currDirPath) ;
+                System.out.println(currDirPath.toString()) ;
             }else if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
                 System.out.println(result);
             }else if (command.equals("cd")) {
-                File f = new File(result) ;
-                if(f.isDirectory() && f.isAbsolute()){
-                    currDirPath = f.getAbsolutePath() ;
+                String target ;
+                if(result.length() > 1){
+                    target = result ;
                 }else{
-                    System.out.println("cd: " + result + ": No such file or directory");
+                    target = System.getenv("HOME") ;
+                }
+
+                if(target == null){
+                    target = System.getProperty("user.home") ;
+                }
+
+                if(target.equals("~")){
+                    target = System.getProperty("user.home") ;
+                }
+
+                Path newDirPath = currDirPath.resolve(target).normalize() ;
+
+                if(Files.isDirectory(newDirPath)){
+                    currDirPath = newDirPath ;
+                }else{
+                    System.out.println("cd: " + target + ": No such file or directory");
                 }
             } else if (command.equals("type")) {
                 System.out.println(type(result));
