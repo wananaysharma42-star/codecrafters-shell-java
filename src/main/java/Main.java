@@ -442,73 +442,51 @@ public class Main {
     static void executePipeline(
         List<String> left,
         List<String> right
-    ) throws Exception {
-    
-        ProcessBuilder pb1 = new ProcessBuilder(left);
-        ProcessBuilder pb2 = new ProcessBuilder(right);
-    
-        pb1.directory(currDirPath.toFile());
-        pb2.directory(currDirPath.toFile());
-    
-        Process p1 = pb1.start();
-        Process p2 = pb2.start();
-    
-        Thread pipeThread = new Thread(() -> {
-            try {
-                p1.getInputStream().transferTo(
-                    p2.getOutputStream()
-                );
-            } catch (Exception ignored) {
-            } finally {
-                try {
-                    p2.getOutputStream().close();
-                } catch (Exception ignored) {
-                }
-            }
-        });
-    
-        Thread p1ErrThread = new Thread(() -> {
-            try {
-                p1.getErrorStream().transferTo(System.err);
-            } catch (Exception ignored) {
-            }
-        });
-    
-        Thread p2OutThread = new Thread(() -> {
-            try {
-                p2.getInputStream().transferTo(System.out);
-            } catch (Exception ignored) {
-            }
-        });
-    
-        Thread p2ErrThread = new Thread(() -> {
-            try {
-                p2.getErrorStream().transferTo(System.err);
-            } catch (Exception ignored) {
-            }
-        });
-    
-        pipeThread.start();
-        p1ErrThread.start();
-        p2OutThread.start();
-        p2ErrThread.start();
-    
-        // Wait for consumer first
-        p2.waitFor();
-    
-        // Consumer exited (e.g. head -n 5)
-        // Stop producer if still alive
-        if (p1.isAlive()) {
-            p1.destroy();
+) throws Exception {
+
+    ProcessBuilder pb1 = new ProcessBuilder(left);
+    ProcessBuilder pb2 = new ProcessBuilder(right);
+
+    pb1.directory(currDirPath.toFile());
+    pb2.directory(currDirPath.toFile());
+
+    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+    Process p1 = pb1.start();
+    Process p2 = pb2.start();
+
+    Thread pipeThread = new Thread(() -> {
+        try (
+            var in = p1.getInputStream();
+            var out = p2.getOutputStream()
+        ) {
+            in.transferTo(out);
+        } catch (Exception ignored) {
         }
-    
-        p1.waitFor();
-    
-        pipeThread.join();
-        p1ErrThread.join();
-        p2OutThread.join();
-        p2ErrThread.join();
+    });
+
+    Thread outputThread = new Thread(() -> {
+        try {
+            p2.getInputStream().transferTo(System.out);
+        } catch (Exception ignored) {
+        }
+    });
+
+    pipeThread.start();
+    outputThread.start();
+
+    p2.waitFor();
+
+    if (p1.isAlive()) {
+        p1.destroy();
     }
+
+    p1.waitFor();
+
+    pipeThread.join();
+    outputThread.join();
+}
 }
 
 class Job{
