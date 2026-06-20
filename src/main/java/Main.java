@@ -26,7 +26,7 @@ public class Main {
 
             if(words.contains("|")){
                 executePipeline(
-                    splitPipeline(words)
+                        splitPipeline(words)
                 );
                 continue;
             }
@@ -523,10 +523,10 @@ public class Main {
         List<String> words
     ){
         List<List<String>> commands =
-            new ArrayList<>();
+                new ArrayList<>();
 
         List<String> current =
-            new ArrayList<>();
+                new ArrayList<>();
 
         for(String token : words){
 
@@ -547,39 +547,109 @@ public class Main {
     static void executePipeline(
         List<List<String>> commands
     ) throws Exception {
-    
-        List<ProcessBuilder> builders =
-            new ArrayList<>();
-    
-        for(List<String> cmd : commands){
-        
+
+        // Case 1: last command is builtin
+        // Example:
+        // ls | type exit
+        List<String> lastCmd =
+                commands.get(commands.size() - 1);
+
+        if(isBuiltin(lastCmd.get(0))){
+            System.out.print(
+                    runBuiltin(lastCmd)
+            );
+            return;
+        }
+
+        // Case 2: first command is builtin
+        // Example:
+        // echo hello | wc
+        if(commands.size() == 2 &&
+           isBuiltin(commands.get(0).get(0)) &&
+           !isBuiltin(commands.get(1).get(0))){
+
+            String data =
+                    runBuiltin(commands.get(0));
+
             ProcessBuilder pb =
-                new ProcessBuilder(cmd);
-        
+                    new ProcessBuilder(
+                            commands.get(1)
+                    );
+
             pb.directory(
-                currDirPath.toFile()
+                    currDirPath.toFile()
             );
-        
+
+            Process process = pb.start();
+
+            process.getOutputStream()
+                   .write(data.getBytes());
+
+            process.getOutputStream()
+                   .close();
+
+            Thread outThread =
+                    new Thread(() -> {
+                        try{
+                            process.getInputStream()
+                                   .transferTo(System.out);
+                        }catch(Exception ignored){}
+                    });
+
+            Thread errThread =
+                    new Thread(() -> {
+                        try{
+                            process.getErrorStream()
+                                   .transferTo(System.err);
+                        }catch(Exception ignored){}
+                    });
+
+            outThread.start();
+            errThread.start();
+
+            process.waitFor();
+
+            outThread.join();
+            errThread.join();
+
+            return;
+        }
+
+        // Case 3: all external commands
+        // Example:
+        // cat file | head -n 3 | wc
+        List<ProcessBuilder> builders =
+                new ArrayList<>();
+
+        for(List<String> cmd : commands){
+
+            ProcessBuilder pb =
+                    new ProcessBuilder(cmd);
+
+            pb.directory(
+                    currDirPath.toFile()
+            );
+
             pb.redirectError(
-                ProcessBuilder.Redirect.INHERIT
+                    ProcessBuilder.Redirect.INHERIT
             );
-        
+
             builders.add(pb);
         }
-    
+
         List<Process> processes =
-            ProcessBuilder.startPipeline(
-                builders
-            );
-        
+                ProcessBuilder.startPipeline(
+                        builders
+                );
+
         Process last =
-            processes.get(
-                processes.size() - 1
-            );
-        
+                processes.get(
+                        processes.size() - 1
+                );
+
         last.getInputStream()
             .transferTo(System.out);
-        
+
         for(Process p : processes){
             p.waitFor();
         }
