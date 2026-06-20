@@ -22,29 +22,24 @@ public class Main {
                 continue ;
             }
 
-            int redirectionIndex = -1 ;
+            String stdoutFile = null ;
+            String stderrFile = null ;
 
-            for(int i=0 ; i<words.size() ; i++){
-                String s = words.get(i) ;
+            List<String> commandWords = new ArrayList<>() ;
 
-                if(s.equals(">") || s.equals("1>")){
-                    redirectionIndex = i ;
-                    break ;
+            for(int i = 0; i < words.size(); i++){
+                if(words.get(i).equals(">") ||
+                   words.get(i).equals("1>")){
+                    stdoutFile = words.get(i + 1);
+                    i++;
                 }
-            }
-
-            String outputFile = null ;
-
-            if(redirectionIndex != -1){
-                outputFile = words.get(redirectionIndex +1) ;
-            }
-
-            List<String> commandWords;
-
-            if(redirectionIndex != -1){
-                commandWords = new ArrayList<>(words.subList(0, redirectionIndex));
-            }else{
-                commandWords = words;
+                else if(words.get(i).equals("2>")){
+                    stderrFile = words.get(i + 1);
+                    i++;
+                }
+                else{
+                    commandWords.add(words.get(i));
+                }
             }
 
             String command = commandWords.get(0) ;
@@ -57,18 +52,26 @@ public class Main {
             if(command.equals("pwd")){        
                 String output = currDirPath.toString() + "\n";
 
-                if(outputFile != null){
-                    Files.writeString(Paths.get(outputFile), output);
+                if(stdoutFile != null){
+                    Files.writeString(Paths.get(stdoutFile), output);
                 }else{
                     System.out.print(output);
+                }
+
+                if(stderrFile != null){
+                    Files.writeString(Paths.get(stderrFile), "") ;
                 }
             }else if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
-                if(outputFile != null){
-                    Files.writeString(Paths.get(outputFile), result + "\n") ;
+                if(stdoutFile != null){
+                    Files.writeString(Paths.get(stdoutFile), result + "\n") ;
                 }else{
                     System.out.println(result);
+                }
+
+                if(stderrFile != null){
+                    Files.writeString(Paths.get(stderrFile), "") ;
                 }
             }else if (command.equals("cd")) {
                 String target ;
@@ -96,24 +99,34 @@ public class Main {
             } else if (command.equals("type")) {
                 String output = type(result) + "\n";
 
-                if(outputFile != null){
-                    Files.writeString(Paths.get(outputFile), output);
+                if(stdoutFile != null){
+                    Files.writeString(Paths.get(stdoutFile), output);
                 }else{
                     System.out.print(output);
+                }
+
+                if(stderrFile != null){
+                    Files.writeString(Paths.get(stderrFile), "") ;
                 }
             } else {
                 if(getExecutable(command) != null){
                     ProcessBuilder pb = new ProcessBuilder(commandWords) ;
                     pb.directory(currDirPath.toFile()) ;
                     
-                    if(outputFile != null){
-                        pb.redirectOutput(new File(outputFile));
+                    if(stdoutFile != null){
+                        pb.redirectOutput(new File(stdoutFile));
+                    }
+
+                    if(stderrFile != null){
+                        pb.redirectError(new File(stderrFile)) ;
                     }
                     Process process = pb.start();
-                    if(outputFile == null){
+                    if(stdoutFile == null){
                         process.getInputStream().transferTo(System.out);
                     }
-                    process.getErrorStream().transferTo(System.err);
+                    if(stderrFile == null){
+                        process.getErrorStream().transferTo(System.err);
+                    }
                     process.waitFor();
                 }else{
                     System.out.println(command + ": command not found");
