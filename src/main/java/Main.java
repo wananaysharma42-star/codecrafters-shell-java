@@ -146,9 +146,13 @@ public class Main {
                     writeToFile(stderrFile, "", stderrAppend);
                 }
             }else if (command.equals("jobs")) {
-                int n = jobs.size();
+                List<Job> completed = new ArrayList<>();
 
+                int n = jobs.size();
+                        
                 for(int i = 0; i < n; i++) {
+                
+                    Job job = jobs.get(i);
                 
                     String marker = " ";
                 
@@ -159,16 +163,25 @@ public class Main {
                         marker = "-";
                     }
                 
-                    Job job = jobs.get(i);
+                    String status;
+                
+                    if(job.process.isAlive()) {
+                        status = "Running";
+                    } else {
+                        status = "Done";
+                        completed.add(job);
+                    }
                 
                     System.out.println(
                         "[" + job.jobId + "]" +
                         marker +
                         "  " +
-                        String.format("%-21s", "Running") +
+                        String.format("%-21s", status) +
                         job.command
                     );
                 }
+            
+                jobs.removeAll(completed);
             } else {
                 if(getExecutable(command) != null){
                     ProcessBuilder pb = new ProcessBuilder(commandWords) ;
