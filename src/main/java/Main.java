@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Scanner;
 public class Main {
     static Path currDirPath = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize() ;
+    static int nextJobId = 1 ;
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         String path = System.getenv("PATH");
@@ -27,6 +28,8 @@ public class Main {
 
             boolean stdoutAppend = false ;
             boolean stderrAppend = false ;
+
+            boolean background = false ;
 
             List<String> commandWords = new ArrayList<>() ;
 
@@ -60,6 +63,11 @@ public class Main {
 
             String command = commandWords.get(0) ;
             String result = "" ;
+
+            if(!commandWords.isEmpty() && commandWords.get(commandWords.size() -1).equals("&")){
+                background = true ; 
+                commandWords.remove(commandWords.size() -1) ;
+            }
 
             if(commandWords.size() > 1){
                 result = String.join(" " , commandWords.subList(1, commandWords.size())) ;
@@ -178,13 +186,25 @@ public class Main {
                     }
                     
                     Process process = pb.start();
-                    if(stdoutFile == null){
-                        process.getInputStream().transferTo(System.out);
+                    if(background){
+                        System.out.println(
+                            "[" + nextJobId + "] " +
+                            process.pid()
+                        );
+                    
+                        nextJobId++;
                     }
-                    if(stderrFile == null){
-                        process.getErrorStream().transferTo(System.err);
+                    else{
+                        if(stdoutFile == null){
+                            process.getInputStream().transferTo(System.out);
+                        }
+                    
+                        if(stderrFile == null){
+                            process.getErrorStream().transferTo(System.err);
+                        }
+                    
+                        process.waitFor();
                     }
-                    process.waitFor();
                 }else{
                     String error = command + ": command not found\n";
 
