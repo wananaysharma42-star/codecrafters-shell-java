@@ -80,14 +80,27 @@ public class Main {
         for(int i=0 ; i<input.length() ; i++){
             char ch = input.charAt(i) ;
 
-            if(escaped){
-                current.append(ch) ;
-                escaped = false ;
-                continue ; 
+            if (escaped) {
+                current.append(ch);
+                escaped = false;
+                continue;
             }
 
             if(!inSingleQuotes && !inDoubleQuotes && ch == '\\'){
                 escaped = true ;
+            }else if(inDoubleQuotes && ch == '\\'){
+                if(i+1 < input.length()){
+                    char next = input.charAt(i+1) ;
+
+                    if(next == '"' || next == '\\'){
+                        current.append(next) ;
+                        i++ ;
+                    }else{
+                        current.append('\\') ;
+                    }
+                }else{
+                    current.append('\\') ;
+                }
             }else if(ch == '\'' && !inDoubleQuotes){
                 inSingleQuotes = !inSingleQuotes ;
             }else if(ch == '"' && !inSingleQuotes){
