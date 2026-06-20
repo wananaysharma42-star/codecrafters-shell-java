@@ -184,6 +184,16 @@ public class Main {
                             );
                         }
                     }
+
+                    if(background){
+                        if(stdoutFile == null){
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                    
+                        if(stderrFile == null){
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+                    }
                     
                     Process process = pb.start();
                     if(background){
