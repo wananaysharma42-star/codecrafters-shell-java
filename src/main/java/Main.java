@@ -447,30 +447,33 @@ public class Main {
         ProcessBuilder pb1 = new ProcessBuilder(left);
         ProcessBuilder pb2 = new ProcessBuilder(right);
 
-        pb1.directory(currDirPath.toFile());
-        pb2.directory(currDirPath.toFile());
-
         Process p1 = pb1.start();
         Process p2 = pb2.start();
 
-        Thread t = new Thread(() -> {
+        Thread pipeThread = new Thread(() -> {
             try {
                 p1.getInputStream().transferTo(
                     p2.getOutputStream()
                 );
-
-                p2.getOutputStream().close();
-            } catch(Exception e) {}
+            } catch(Exception ignored) {
+            } finally {
+                try {
+                    p2.getOutputStream().close();
+                } catch(Exception ignored) {}
+            }
         });
 
-        t.start();
-
-        p2.getInputStream().transferTo(System.out);
-        p2.getErrorStream().transferTo(System.err);
-
-        p1.waitFor();
-        p2.waitFor();
-        t.join();
+        new Thread(() -> {
+            try {
+                p1.getErrorStream().transferTo(System.err);
+            } catch(Exception ignored){}
+        }).start();
+        
+        new Thread(() -> {
+            try {
+                p2.getErrorStream().transferTo(System.err);
+            } catch(Exception ignored){}
+        }).start();
     }
 }
 
