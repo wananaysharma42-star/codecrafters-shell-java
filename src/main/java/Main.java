@@ -136,6 +136,10 @@ public class Main {
                 if(stderrFile != null){
                     writeToFile(stderrFile, "", stderrAppend);
                 }
+            }else if (command.equals("jobs")) {
+                if(stdoutFile != null){
+                    writeToFile(stdoutFile, "", stdoutAppend);
+                }
             } else {
                 if(getExecutable(command) != null){
                     ProcessBuilder pb = new ProcessBuilder(commandWords) ;
@@ -254,7 +258,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] commands = {"exit", "echo", "type" , "pwd" , "cd"};
+        String[] commands = {"exit", "echo", "type" , "pwd" , "cd" , "jobs"};
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
 
