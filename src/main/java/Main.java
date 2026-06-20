@@ -148,6 +148,12 @@ public class Main {
             }else if (command.equals("jobs")) {
                 int n = jobs.size();
 
+                for(Job job : jobs){
+                    if(!job.process.isAlive()){
+                        job.status = "Done";
+                    }
+                }
+
                 for(int i = 0; i < n; i++){
                 
                     String marker = " ";
@@ -170,6 +176,8 @@ public class Main {
                 
                     System.out.println(line);
                 }
+
+                jobs.removeIf(job -> job.status.equals("Done"));
             } else {
                 if(getExecutable(command) != null){
                     ProcessBuilder pb = new ProcessBuilder(commandWords) ;
@@ -226,7 +234,8 @@ public class Main {
                                 nextJobId,
                                 process.pid(),
                                 String.join(" ", commandWords) + " &",
-                                "Running"
+                                "Running",
+                                process
                             )
                         );
                     
@@ -375,11 +384,13 @@ class Job{
     long pid;
     String command;
     String status;
+    Process process ;
 
-    Job(int jobId, long pid, String command, String status){
+    Job(int jobId, long pid, String command, String status , Process process){
         this.jobId = jobId;
         this.pid = pid;
         this.command = command;
         this.status = status;
+        this.process = process ;
     }
 }
