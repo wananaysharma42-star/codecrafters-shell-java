@@ -24,24 +24,10 @@ public class Main {
                 continue ;
             }
 
-            int pipeIndex = -1;
-
-            for(int i = 0; i < words.size(); i++){
-                if(words.get(i).equals("|")){
-                    pipeIndex = i;
-                    break;
-                }
-            }
-
-            if(pipeIndex != -1){
-            
-                List<String> left =
-                    new ArrayList<>(words.subList(0, pipeIndex));
-            
-                List<String> right =
-                    new ArrayList<>(words.subList(pipeIndex + 1, words.size()));
-            
-                executePipeline(left, right);
+            if(words.contains("|")){
+                executePipeline(
+                    splitPipeline(words)
+                );
                 continue;
             }
 
@@ -533,109 +519,71 @@ public class Main {
         return max + 1;
     }
 
-    static void executePipeline(
-        List<String> left,
-        List<String> right
-    ) throws Exception {
+    static List<List<String>> splitPipeline(
+        List<String> words
+    ){
+        List<List<String>> commands =
+            new ArrayList<>();
 
-        boolean leftBuiltin =
-            isBuiltin(left.get(0));
+        List<String> current =
+            new ArrayList<>();
 
-        boolean rightBuiltin =
-            isBuiltin(right.get(0));
+        for(String token : words){
 
-        // external | external
-        if(!leftBuiltin && !rightBuiltin){
-
-            ProcessBuilder pb1 =
-                new ProcessBuilder(left);
-
-            ProcessBuilder pb2 =
-                new ProcessBuilder(right);
-
-            pb1.directory(currDirPath.toFile());
-            pb2.directory(currDirPath.toFile());
-
-            pb1.redirectError(
-                ProcessBuilder.Redirect.INHERIT
-            );
-
-            pb2.redirectError(
-                ProcessBuilder.Redirect.INHERIT
-            );
-
-            List<Process> processes =
-                ProcessBuilder.startPipeline(
-                    List.of(pb1, pb2)
-                );
-
-            Process last =
-                processes.get(processes.size() - 1);
-
-            last.getInputStream()
-                .transferTo(System.out);
-
-            last.waitFor();
+            if(token.equals("|")){
+                commands.add(current);
+                current = new ArrayList<>();
+            }
+            else{
+                current.add(token);
+            }
         }
 
-        // builtin | external
-        else if(leftBuiltin && !rightBuiltin){
+        commands.add(current);
 
-            String data = runBuiltin(left);
-
-            ProcessBuilder pb =
-                new ProcessBuilder(right);
-                
-            pb.directory(currDirPath.toFile());
-                
-            Process p = pb.start();
-                
-            p.getOutputStream().write(
-                data.getBytes()
-            );
-        
-            p.getOutputStream().close();
-        
-            Thread outThread = new Thread(() -> {
-                try{
-                    p.getInputStream()
-                     .transferTo(System.out);
-                }catch(Exception ignored){}
-            });
-        
-            Thread errThread = new Thread(() -> {
-                try{
-                    p.getErrorStream()
-                     .transferTo(System.err);
-                }catch(Exception ignored){}
-            });
-        
-            outThread.start();
-            errThread.start();
-        
-            p.waitFor();
-        
-            outThread.join();
-            errThread.join();
-
-        }
-
-        // external | builtin
-        else if(!leftBuiltin && rightBuiltin){
-
-            System.out.print(
-                runBuiltin(right)
-            );
-        }
-
-        // builtin | builtin
-        else{
-
-            System.out.print(
-                runBuiltin(right)
-            );
-        }
+        return commands;
     }
+
+    static void executePipeline(
+        List<List<String>> commands
+) throws Exception {
+
+    List<ProcessBuilder> builders =
+        new ArrayList<>();
+
+    for(List<String> cmd : commands){
+
+        ProcessBuilder pb =
+            new ProcessBuilder(cmd);
+
+        pb.directory(
+            currDirPath.toFile()
+        );
+
+        pb.redirectError(
+            ProcessBuilder.Redirect.INHERIT
+        );
+
+        builders.add(pb);
+    }
+
+    List<Process> processes =
+        ProcessBuilder.startPipeline(
+            builders
+        );
+
+    Process last =
+        processes.get(
+            processes.size() - 1
+        );
+
+    last.getInputStream()
+        .transferTo(System.out);
+
+    for(Process p : processes){
+        p.waitFor();
+    }
+}
 }
 
 class Job{
