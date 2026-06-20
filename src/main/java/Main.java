@@ -19,8 +19,20 @@ public class Main {
             String input = sc.nextLine();
 
             List<String> words = parse(input) ;
+            List<String> left ;
+            List<String> right ;
 
             if(words.isEmpty()){
+                continue ;
+            }
+
+            int pipeIndex = words.indexOf("|") ;
+
+            if(pipeIndex != -1){
+                left = new ArrayList<>(words.subList(0, pipeIndex));
+                right = new ArrayList<>(words.subList(pipeIndex + 1, words.size()));
+
+                executePipeline(left, right);
                 continue ;
             }
 
@@ -149,7 +161,7 @@ public class Main {
                 List<Job> completed = new ArrayList<>();
 
                 int n = jobs.size();
-                        
+
                 for(int i = 0; i < n; i++) {
                 
                     Job job = jobs.get(i);
@@ -425,6 +437,40 @@ public class Main {
         }
     
         return max + 1;
+    }
+
+    static void executePipeline(
+        List<String> left,
+        List<String> right
+    ) throws Exception {
+
+        ProcessBuilder pb1 = new ProcessBuilder(left);
+        ProcessBuilder pb2 = new ProcessBuilder(right);
+
+        pb1.directory(currDirPath.toFile());
+        pb2.directory(currDirPath.toFile());
+
+        Process p1 = pb1.start();
+        Process p2 = pb2.start();
+
+        Thread t = new Thread(() -> {
+            try {
+                p1.getInputStream().transferTo(
+                    p2.getOutputStream()
+                );
+
+                p2.getOutputStream().close();
+            } catch(Exception e) {}
+        });
+
+        t.start();
+
+        p2.getInputStream().transferTo(System.out);
+        p2.getErrorStream().transferTo(System.err);
+
+        p1.waitFor();
+        p2.waitFor();
+        t.join();
     }
 }
 
