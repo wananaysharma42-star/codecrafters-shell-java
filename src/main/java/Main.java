@@ -233,7 +233,7 @@ public class Main {
                             new Job(
                                 nextJobId,
                                 process.pid(),
-                                String.join(" ", commandWords) + " &",
+                                String.join(" ", commandWords),
                                 "Running",
                                 process
                             )
