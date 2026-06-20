@@ -3,7 +3,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 public class Main {
@@ -57,8 +56,10 @@ public class Main {
                 System.out.println(type(result));
             } else {
                 if(getExecutable(command) != null){
-                    Process process = Runtime.getRuntime().exec(input.split(" ")) ;
+                    Process process = new ProcessBuilder(words).directory(currDirPath.toFile()).start();
                     process.getInputStream().transferTo(System.out) ;
+                    process.getErrorStream().transferTo(System.err);
+                    process.waitFor();
                 }else{
                     System.out.println(command + ": command not found");
                 }
