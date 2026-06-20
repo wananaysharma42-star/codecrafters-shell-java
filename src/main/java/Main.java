@@ -15,6 +15,7 @@ public class Main {
         String[] pathDirs = path.split(":");
 
         while (true) {
+            reapJobs() ;
             System.out.print("$ ");
             String input = sc.nextLine();
 
@@ -376,6 +377,42 @@ public class Main {
                 java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         }
+    }
+
+    static void reapJobs() {
+
+        List<Job> completed = new ArrayList<>();
+
+        int n = jobs.size();
+
+        for(int i = 0; i < n; i++) {
+
+            Job job = jobs.get(i);
+
+            if(!job.process.isAlive()) {
+
+                String marker = " ";
+
+                if(i == n - 1) {
+                    marker = "+";
+                }
+                else if(i == n - 2) {
+                    marker = "-";
+                }
+
+                System.out.println(
+                    "[" + job.jobId + "]" +
+                    marker +
+                    "  " +
+                    String.format("%-21s", "Done") +
+                    job.command
+                );
+
+                completed.add(job);
+            }
+        }
+
+        jobs.removeAll(completed);
     }
 }
 
