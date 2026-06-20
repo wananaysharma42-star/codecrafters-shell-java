@@ -443,13 +443,16 @@ public class Main {
         List<String> left,
         List<String> right
     ) throws Exception {
-
+    
         ProcessBuilder pb1 = new ProcessBuilder(left);
         ProcessBuilder pb2 = new ProcessBuilder(right);
-
+    
+        pb1.directory(currDirPath.toFile());
+        pb2.directory(currDirPath.toFile());
+    
         Process p1 = pb1.start();
         Process p2 = pb2.start();
-
+    
         Thread pipeThread = new Thread(() -> {
             try {
                 p1.getInputStream().transferTo(
@@ -462,18 +465,29 @@ public class Main {
                 } catch(Exception ignored) {}
             }
         });
-
-        new Thread(() -> {
+    
+        Thread outThread = new Thread(() -> {
             try {
-                p1.getErrorStream().transferTo(System.err);
-            } catch(Exception ignored){}
-        }).start();
-        
-        new Thread(() -> {
+                p2.getInputStream().transferTo(System.out);
+            } catch(Exception ignored) {}
+        });
+    
+        Thread errThread = new Thread(() -> {
             try {
                 p2.getErrorStream().transferTo(System.err);
-            } catch(Exception ignored){}
-        }).start();
+            } catch(Exception ignored) {}
+        });
+    
+        pipeThread.start();
+        outThread.start();
+        errThread.start();
+    
+        p1.waitFor();
+        p2.waitFor();
+    
+        pipeThread.join();
+        outThread.join();
+        errThread.join();
     }
 }
 
