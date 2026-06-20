@@ -8,6 +8,7 @@ import java.util.Scanner;
 public class Main {
     static Path currDirPath = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize() ;
     static int nextJobId = 1 ;
+    static List<Job> jobs = new ArrayList<>() ;
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
         String path = System.getenv("PATH");
@@ -145,8 +146,13 @@ public class Main {
                     writeToFile(stderrFile, "", stderrAppend);
                 }
             }else if (command.equals("jobs")) {
-                if(stdoutFile != null){
-                    writeToFile(stdoutFile, "", stdoutAppend);
+                for(Job job : jobs){
+                    String line =
+                        "[" + job.jobId + "]+  " +
+                        String.format("%-24s", job.status) +
+                        job.command;
+                            
+                    System.out.println(line);
                 }
             } else {
                 if(getExecutable(command) != null){
@@ -197,9 +203,15 @@ public class Main {
                     
                     Process process = pb.start();
                     if(background){
-                        System.out.println(
-                            "[" + nextJobId + "] " +
-                            process.pid()
+                        System.out.println("[" + nextJobId + "] " + process.pid());
+
+                        jobs.add(
+                            new Job(
+                                nextJobId,
+                                process.pid(),
+                                String.join(" ", commandWords) + " &",
+                                "Running"
+                            )
                         );
                     
                         nextJobId++;
@@ -339,5 +351,19 @@ public class Main {
                 java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         }
+    }
+}
+
+class Job{
+    int jobId;
+    long pid;
+    String command;
+    String status;
+
+    Job(int jobId, long pid, String command, String status){
+        this.jobId = jobId;
+        this.pid = pid;
+        this.command = command;
+        this.status = status;
     }
 }
