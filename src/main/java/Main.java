@@ -355,6 +355,84 @@ public class Main {
         return args ;
     }
 
+    static boolean isBuiltin(String cmd){
+        return cmd.equals("echo") ||
+               cmd.equals("type") ||
+               cmd.equals("pwd")  ||
+               cmd.equals("cd")   ||
+               cmd.equals("jobs") ||
+               cmd.equals("exit");
+    }
+
+    static String runBuiltin(
+        List<String> commandWords
+    ){
+        String command = commandWords.get(0);
+
+        if(command.equals("echo")){
+            if(commandWords.size() == 1){
+                return "\n";
+            }
+
+            return String.join(
+                " ",
+                commandWords.subList(1, commandWords.size())
+            ) + "\n";
+        }
+
+        if(command.equals("pwd")){
+            return currDirPath.toString() + "\n";
+        }
+
+        if(command.equals("type")){
+            String arg =
+                commandWords.size() > 1
+                ? commandWords.get(1)
+                : "";
+
+            return type(arg) + "\n";
+        }
+
+        if(command.equals("jobs")){
+
+            StringBuilder sb =
+                new StringBuilder();
+
+            int n = jobs.size();
+
+            for(int i = 0; i < n; i++){
+
+                Job job = jobs.get(i);
+
+                String marker = " ";
+
+                if(i == n - 1){
+                    marker = "+";
+                }
+                else if(i == n - 2){
+                    marker = "-";
+                }
+
+                String status =
+                    job.process.isAlive()
+                    ? "Running"
+                    : "Done";
+
+                sb.append(
+                    "[" + job.jobId + "]" +
+                    marker +
+                    "  " +
+                    String.format("%-21s", status) +
+                    job.command +
+                    "\n"
+                );
+            }
+            return sb.toString();
+        }   
+
+        return "";
+    }
+
     static String type(String command) {
         String[] commands = {"exit", "echo", "type" , "pwd" , "cd" , "jobs"};
         String path = System.getenv("PATH");
@@ -459,27 +537,104 @@ public class Main {
         List<String> left,
         List<String> right
     ) throws Exception {
-    
-        ProcessBuilder pb1 = new ProcessBuilder(left);
-        ProcessBuilder pb2 = new ProcessBuilder(right);
-    
-        pb1.directory(currDirPath.toFile());
-        pb2.directory(currDirPath.toFile());
-    
-        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-    
-        List<Process> processes =
-            ProcessBuilder.startPipeline(
-                List.of(pb1, pb2)
+
+        boolean leftBuiltin =
+            isBuiltin(left.get(0));
+
+        boolean rightBuiltin =
+            isBuiltin(right.get(0));
+
+        // external | external
+        if(!leftBuiltin && !rightBuiltin){
+
+            ProcessBuilder pb1 =
+                new ProcessBuilder(left);
+
+            ProcessBuilder pb2 =
+                new ProcessBuilder(right);
+
+            pb1.directory(currDirPath.toFile());
+            pb2.directory(currDirPath.toFile());
+
+            pb1.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+            );
+
+            pb2.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+            );
+
+            List<Process> processes =
+                ProcessBuilder.startPipeline(
+                    List.of(pb1, pb2)
+                );
+
+            Process last =
+                processes.get(processes.size() - 1);
+
+            last.getInputStream()
+                .transferTo(System.out);
+
+            last.waitFor();
+        }
+
+        // builtin | external
+        else if(leftBuiltin && !rightBuiltin){
+
+            String data = runBuiltin(left);
+
+            ProcessBuilder pb =
+                new ProcessBuilder(right);
+                
+            pb.directory(currDirPath.toFile());
+                
+            Process p = pb.start();
+                
+            p.getOutputStream().write(
+                data.getBytes()
             );
         
-        Process last =
-            processes.get(processes.size() - 1);
+            p.getOutputStream().close();
         
-        last.getInputStream().transferTo(System.out);
+            Thread outThread = new Thread(() -> {
+                try{
+                    p.getInputStream()
+                     .transferTo(System.out);
+                }catch(Exception ignored){}
+            });
         
-        last.waitFor();
+            Thread errThread = new Thread(() -> {
+                try{
+                    p.getErrorStream()
+                     .transferTo(System.err);
+                }catch(Exception ignored){}
+            });
+        
+            outThread.start();
+            errThread.start();
+        
+            p.waitFor();
+        
+            outThread.join();
+            errThread.join();
+
+        }
+
+        // external | builtin
+        else if(!leftBuiltin && rightBuiltin){
+
+            System.out.print(
+                runBuiltin(right)
+            );
+        }
+
+        // builtin | builtin
+        else{
+
+            System.out.print(
+                runBuiltin(right)
+            );
+        }
     }
 }
 
