@@ -146,12 +146,28 @@ public class Main {
                     writeToFile(stderrFile, "", stderrAppend);
                 }
             }else if (command.equals("jobs")) {
-                for(Job job : jobs){
+                int n = jobs.size();
+
+                for(int i = 0; i < n; i++){
+                
+                    String marker = " ";
+                
+                    if(i == n - 1){
+                        marker = "+";
+                    }
+                    else if(i == n - 2){
+                        marker = "-";
+                    }
+                
+                    Job job = jobs.get(i);
+                
                     String line =
-                        "[" + job.jobId + "]+  " +
+                        "[" + job.jobId + "]" +
+                        marker +
+                        "  " +
                         String.format("%-24s", job.status) +
                         job.command;
-                            
+                
                     System.out.println(line);
                 }
             } else {
