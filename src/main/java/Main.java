@@ -19,21 +19,30 @@ public class Main {
             String input = sc.nextLine();
 
             List<String> words = parse(input) ;
-            List<String> left ;
-            List<String> right ;
 
             if(words.isEmpty()){
                 continue ;
             }
 
-            int pipeIndex = words.indexOf("|") ;
+            int pipeIndex = -1;
+
+            for(int i = 0; i < words.size(); i++){
+                if(words.get(i).equals("|")){
+                    pipeIndex = i;
+                    break;
+                }
+            }
 
             if(pipeIndex != -1){
-                left = new ArrayList<>(words.subList(0, pipeIndex));
-                right = new ArrayList<>(words.subList(pipeIndex + 1, words.size()));
-
+            
+                List<String> left =
+                    new ArrayList<>(words.subList(0, pipeIndex));
+            
+                List<String> right =
+                    new ArrayList<>(words.subList(pipeIndex + 1, words.size()));
+            
                 executePipeline(left, right);
-                continue ;
+                continue;
             }
 
             String stdoutFile = null ;
@@ -322,6 +331,13 @@ public class Main {
                 inSingleQuotes = !inSingleQuotes ;
             }else if(ch == '"' && !inSingleQuotes){
                 inDoubleQuotes = !inDoubleQuotes ;
+            }else if(!inSingleQuotes && !inDoubleQuotes && ch == '|'){
+                if(current.length() > 0){
+                    args.add(current.toString()) ;
+                    current.setLength(0);
+                }
+
+                args.add("|") ;
             }else if(Character.isWhitespace(ch) && !inSingleQuotes && !inDoubleQuotes){
                 if(current.length() > 0){
                     args.add(current.toString()) ;
@@ -442,51 +458,29 @@ public class Main {
     static void executePipeline(
         List<String> left,
         List<String> right
-) throws Exception {
-
-    ProcessBuilder pb1 = new ProcessBuilder(left);
-    ProcessBuilder pb2 = new ProcessBuilder(right);
-
-    pb1.directory(currDirPath.toFile());
-    pb2.directory(currDirPath.toFile());
-
-    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
-    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-
-    Process p1 = pb1.start();
-    Process p2 = pb2.start();
-
-    Thread pipeThread = new Thread(() -> {
-        try (
-            var in = p1.getInputStream();
-            var out = p2.getOutputStream()
-        ) {
-            in.transferTo(out);
-        } catch (Exception ignored) {
-        }
-    });
-
-    Thread outputThread = new Thread(() -> {
-        try {
-            p2.getInputStream().transferTo(System.out);
-        } catch (Exception ignored) {
-        }
-    });
-
-    pipeThread.start();
-    outputThread.start();
-
-    p2.waitFor();
-
-    if (p1.isAlive()) {
-        p1.destroy();
+    ) throws Exception {
+    
+        ProcessBuilder pb1 = new ProcessBuilder(left);
+        ProcessBuilder pb2 = new ProcessBuilder(right);
+    
+        pb1.directory(currDirPath.toFile());
+        pb2.directory(currDirPath.toFile());
+    
+        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+    
+        List<Process> processes =
+            ProcessBuilder.startPipeline(
+                List.of(pb1, pb2)
+            );
+        
+        Process last =
+            processes.get(processes.size() - 1);
+        
+        last.getInputStream().transferTo(System.out);
+        
+        last.waitFor();
     }
-
-    p1.waitFor();
-
-    pipeThread.join();
-    outputThread.join();
-}
 }
 
 class Job{
