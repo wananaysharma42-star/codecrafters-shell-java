@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Scanner;
 public class Main {
     static Path currDirPath = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize() ;
-    static int nextJobId = 1 ;
     static List<Job> jobs = new ArrayList<>() ;
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
@@ -228,11 +227,11 @@ public class Main {
                     
                     Process process = pb.start();
                     if(background){
-                        System.out.println("[" + nextJobId + "] " + process.pid());
-
+                        int jobId = getNextJobId() ;
+                        System.out.println("[" + jobId + "] " + process.pid());
                         jobs.add(
                             new Job(
-                                nextJobId,
+                                jobId,
                                 process.pid(),
                                 String.join(" ", commandWords),
                                 "Running",
@@ -240,7 +239,6 @@ public class Main {
                             )
                         );
                     
-                        nextJobId++;
                     }
                     else{
                         if(stdoutFile == null){
@@ -272,7 +270,7 @@ public class Main {
         sc.close();
     }
 
-    public static List<String> parse(String input){
+    static List<String> parse(String input){
         List<String> args = new ArrayList<>() ;
         StringBuilder current = new StringBuilder() ;
 
@@ -325,7 +323,7 @@ public class Main {
         return args ;
     }
 
-    public static String type(String command) {
+    static String type(String command) {
         String[] commands = {"exit", "echo", "type" , "pwd" , "cd" , "jobs"};
         String path = System.getenv("PATH");
         String[] pathDirs = path.split(":");
@@ -346,7 +344,7 @@ public class Main {
         return command + ": not found";
     }
 
-    public static String getExecutable(String command){
+    static String getExecutable(String command){
         String path = System.getenv("PATH") ;
         String[] pathDirs = path.split(":") ;
 
@@ -361,7 +359,7 @@ public class Main {
         return null ;
     }
 
-    public static void writeToFile(String file , String content , boolean append) throws Exception {
+    static void writeToFile(String file , String content , boolean append) throws Exception {
         if(append){
             Files.writeString(
                 Paths.get(file),
@@ -414,6 +412,14 @@ public class Main {
 
         jobs.removeAll(completed);
     }
+
+    static int getNextJobId() {
+    if(jobs.isEmpty()) {
+        return 1;
+    }
+
+    return jobs.get(jobs.size() - 1).jobId + 1;
+}
 }
 
 class Job{
