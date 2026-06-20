@@ -2,7 +2,9 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Scanner;
 public class Main {
     static Path currDirPath = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize() ;
@@ -15,10 +17,12 @@ public class Main {
             System.out.print("$ ");
             String input = sc.nextLine();
 
-            String[] words = input.split(" ") ;
-            String command = words[0] ;
-            String[] rest = Arrays.copyOfRange(words , 1 , words.length) ;
-            String result = String.join(" " , rest) ;
+            List<String> words = parse(input) ;
+            String command = words.get(0) ;
+            String result = "" ;
+            if(words.size() > 0){
+                result = String.join(" " , words.subList(1, words.size())) ;
+            }
 
             if(command.equals("pwd")){        
                 System.out.println(currDirPath.toString()) ;
@@ -62,6 +66,34 @@ public class Main {
         }
 
         sc.close();
+    }
+
+    public static List<String> parse(String input){
+        List<String> args = new ArrayList<>() ;
+        StringBuilder current = new StringBuilder() ;
+
+        boolean inSingleQuotes = false ;
+
+        for(int i=0 ; i<input.length() ; i++){
+            char ch = input.charAt(i) ;
+
+            if(ch == '\''){
+                inSingleQuotes = !inSingleQuotes ;
+            }else if(Character.isWhitespace(ch) && !inSingleQuotes){
+                if(current.length() > 0){
+                    args.add(current.toString()) ;
+                    current.setLength(0);
+                }
+            }else{
+                current.append(ch) ;
+            }
+        }
+
+        if(current.length() > 0){
+            args.add(current.toString()) ;
+        }
+
+        return args ;
     }
 
     public static String type(String command) {
