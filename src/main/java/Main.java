@@ -148,36 +148,27 @@ public class Main {
             }else if (command.equals("jobs")) {
                 int n = jobs.size();
 
-                for(Job job : jobs){
-                    if(!job.process.isAlive()){
-                        job.status = "Done";
-                    }
-                }
-
-                for(int i = 0; i < n; i++){
+                for(int i = 0; i < n; i++) {
                 
                     String marker = " ";
                 
-                    if(i == n - 1){
+                    if(i == n - 1) {
                         marker = "+";
                     }
-                    else if(i == n - 2){
+                    else if(i == n - 2) {
                         marker = "-";
                     }
                 
                     Job job = jobs.get(i);
                 
-                    String line =
+                    System.out.println(
                         "[" + job.jobId + "]" +
                         marker +
                         "  " +
-                        String.format("%-24s", job.status) +
-                        job.command;
-                
-                    System.out.println(line);
+                        String.format("%-21s", "Running") +
+                        job.command
+                    );
                 }
-
-                jobs.removeIf(job -> job.status.equals("Done"));
             } else {
                 if(getExecutable(command) != null){
                     ProcessBuilder pb = new ProcessBuilder(commandWords) ;
@@ -414,12 +405,14 @@ public class Main {
     }
 
     static int getNextJobId() {
-    if(jobs.isEmpty()) {
-        return 1;
+        int max = 0;
+        
+        for(Job job : jobs){
+            max = Math.max(max, job.jobId);
+        }
+    
+        return max + 1;
     }
-
-    return jobs.get(jobs.size() - 1).jobId + 1;
-}
 }
 
 class Job{
