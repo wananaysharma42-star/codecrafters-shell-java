@@ -17,18 +17,59 @@ public class Main {
             String input = sc.nextLine();
 
             List<String> words = parse(input) ;
-            String command = words.get(0) ;
+
+            if(words.isEmpty()){
+                continue ;
+            }
+
+            int redirectionIndex = -1 ;
+
+            for(int i=0 ; i<words.size() ; i++){
+                String s = words.get(i) ;
+
+                if(s.equals(">") || s.equals("1>")){
+                    redirectionIndex = i ;
+                    break ;
+                }
+            }
+
+            String outputFile = null ;
+
+            if(redirectionIndex != -1){
+                outputFile = words.get(redirectionIndex +1) ;
+            }
+
+            List<String> commandWords;
+
+            if(redirectionIndex != -1){
+                commandWords = new ArrayList<>(words.subList(0, redirectionIndex));
+            }else{
+                commandWords = words;
+            }
+
+            String command = commandWords.get(0) ;
             String result = "" ;
-            if(words.size() > 0){
-                result = String.join(" " , words.subList(1, words.size())) ;
+
+            if(commandWords.size() > 1){
+                result = String.join(" " , commandWords.subList(1, commandWords.size())) ;
             }
 
             if(command.equals("pwd")){        
-                System.out.println(currDirPath.toString()) ;
+                String output = currDirPath.toString() + "\n";
+
+                if(outputFile != null){
+                    Files.writeString(Paths.get(outputFile), output);
+                }else{
+                    System.out.print(output);
+                }
             }else if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
-                System.out.println(result);
+                if(outputFile != null){
+                    Files.writeString(Paths.get(outputFile), result + "\n") ;
+                }else{
+                    System.out.println(result);
+                }
             }else if (command.equals("cd")) {
                 String target ;
                 if(result.length() > 1){
@@ -53,11 +94,25 @@ public class Main {
                     System.out.println("cd: " + target + ": No such file or directory");
                 }
             } else if (command.equals("type")) {
-                System.out.println(type(result));
+                String output = type(result) + "\n";
+
+                if(outputFile != null){
+                    Files.writeString(Paths.get(outputFile), output);
+                }else{
+                    System.out.print(output);
+                }
             } else {
                 if(getExecutable(command) != null){
-                    Process process = new ProcessBuilder(words).directory(currDirPath.toFile()).start();
-                    process.getInputStream().transferTo(System.out) ;
+                    ProcessBuilder pb = new ProcessBuilder(commandWords) ;
+                    pb.directory(currDirPath.toFile()) ;
+                    
+                    if(outputFile != null){
+                        pb.redirectOutput(new File(outputFile));
+                    }
+                    Process process = pb.start();
+                    if(outputFile == null){
+                        process.getInputStream().transferTo(System.out);
+                    }
                     process.getErrorStream().transferTo(System.err);
                     process.waitFor();
                 }else{
