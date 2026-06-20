@@ -546,44 +546,44 @@ public class Main {
 
     static void executePipeline(
         List<List<String>> commands
-) throws Exception {
-
-    List<ProcessBuilder> builders =
-        new ArrayList<>();
-
-    for(List<String> cmd : commands){
-
-        ProcessBuilder pb =
-            new ProcessBuilder(cmd);
-
-        pb.directory(
-            currDirPath.toFile()
-        );
-
-        pb.redirectError(
-            ProcessBuilder.Redirect.INHERIT
-        );
-
-        builders.add(pb);
+    ) throws Exception {
+    
+        List<ProcessBuilder> builders =
+            new ArrayList<>();
+    
+        for(List<String> cmd : commands){
+        
+            ProcessBuilder pb =
+                new ProcessBuilder(cmd);
+        
+            pb.directory(
+                currDirPath.toFile()
+            );
+        
+            pb.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+            );
+        
+            builders.add(pb);
+        }
+    
+        List<Process> processes =
+            ProcessBuilder.startPipeline(
+                builders
+            );
+        
+        Process last =
+            processes.get(
+                processes.size() - 1
+            );
+        
+        last.getInputStream()
+            .transferTo(System.out);
+        
+        for(Process p : processes){
+            p.waitFor();
+        }
     }
-
-    List<Process> processes =
-        ProcessBuilder.startPipeline(
-            builders
-        );
-
-    Process last =
-        processes.get(
-            processes.size() - 1
-        );
-
-    last.getInputStream()
-        .transferTo(System.out);
-
-    for(Process p : processes){
-        p.waitFor();
-    }
-}
 }
 
 class Job{
